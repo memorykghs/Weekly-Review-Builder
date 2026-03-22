@@ -36,10 +36,10 @@
 
 ```
 ┌─────────────────────┬──────────────────────────────┐
-│   左側：操作側欄     │   右側：即時預覽區            │
+│   左側：操作側欄      │   右側：即時預覽區              │
 │                     │                              │
-│  - JSON 輸入區       │   Email 版面即時渲染          │
-│  - 匯入 / 載入範例   │   （隨 JSON 更新自動刷新）    │
+│  - JSON 輸入區       │   Email 版面即時渲染           │
+│  - 匯入 / 載入範例    │   （隨 JSON 更新自動刷新）      │
 │  - 匯出按鈕          │                              │
 │  - Email 寄送設定    │                              │
 └─────────────────────┴──────────────────────────────┘
@@ -386,37 +386,4 @@ JSON 格式有誤。常見原因：
 
 填入該週在該年的週次數字（1–53），例如 `12` 代表第 12 週，標題會顯示為 `WEEKLY REVIEW - W12`。若不需要顯示週次，填 `null`。
 
----
-
 *My Life Program · Weekly Review Email Builder · 操作手冊 v1.0*
-
-
-# 技術棧
-使用了兩個純前端的 JavaScript 函式庫，完全在瀏覽器內執行，不需要後端或任何伺服器。
-
-### html2canvas
-
-負責把 HTML 元素「截圖」成 canvas。它會遍歷目標 DOM 節點的所有 CSS 樣式、字型、背景色，然後用 Canvas API 重新繪製出一張點陣圖。這個過程在一個隱藏的 `#exportCanvas` 容器裡進行（定位在螢幕左側 -9999px 處），所以不會影響可見的預覽區域。需要注意的是，html2canvas 是「模擬渲染」而非真正的瀏覽器截圖，所以部分複雜的 CSS（如某些 `::before`/`::after` pseudo-element、複雜的 clip-path）可能有細微差異。這裡設定 `scale: 2` 讓輸出解析度是畫面的兩倍，達到 retina 品質（約 1200px 寬）。
-
-### jsPDF
-
-負責把 canvas 轉成 PDF 檔案。流程是：先讓 html2canvas 輸出 `canvas.toDataURL('image/jpeg', 0.95)` 拿到 base64 圖片字串，再由 jsPDF 建立一個新的 PDF 文件頁面，尺寸依照內容高寬比例計算（以 A4 寬 210mm 為基準），最後把圖片嵌入整頁，呼叫 `pdf.save(filename)` 觸發瀏覽器下載。PDF 本質上是一張嵌入式圖片，不是可選取文字的向量 PDF，這是純前端方案的限制。
-
-### PNG / JPG 下載
-
-這個部分更簡單，不需要 jsPDF。html2canvas 拿到 canvas 之後，直接呼叫 `canvas.toDataURL('image/png')` 或 `canvas.toDataURL('image/jpeg', 0.94)`，再動態建立一個 `<a>` 標籤並設定 `download` 屬性，模擬使用者點擊來觸發下載，整個過程只有瀏覽器原生 API。
-
-#### 整體流程
-
-```
-JSON 匯入
-  → renderEmail() 產生 HTML 字串
-    → 注入 #exportCanvas（隱藏）
-      → html2canvas 截圖成 canvas
-        → PDF：jsPDF 嵌入圖片 → .save()
-        → PNG/JPG：canvas.toDataURL → <a> 下載
-```
-
-### 優點與限制
-
-優點是零後端、零伺服器費用、可直接開啟 HTML 使用，字型和樣式只要瀏覽器能渲染就能匯出。限制是 PDF 內文字無法被選取或搜尋，若需要可搜尋文字的 PDF，需要改用後端方案（如 Python 的 `weasyprint`、Node.js 的 `puppeteer`，或是雲端服務 Browserless）。
